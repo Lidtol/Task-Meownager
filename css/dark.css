@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Task Meownager - modo oscuro (pasteles apagados)
+   Task Meownager - modo oscuro: el mismo rincón, de noche
    Se activa con <html data-theme="dark">
    Cárgalo DESPUÉS de styles.css
    ========================================================================== */
@@ -7,75 +7,57 @@
 :root[data-theme="dark"] {
   color-scheme: dark;
 
-  --bg: #1c1a22;
-  --surface: #262330;
-  --text: #ece8f2;
-  --text-soft: #a39cb0;
-  --border: #353143;
+  --nube: #1c1724;
+  --papel: #261f30;
+  --rincon: #2e2640;
+  --tinta: #efe8f7;
+  --tinta-suave: #b3a8c4;
+  --linea: #3a3148;
 
-  /* Pasteles más profundos para que el texto claro se lea bien */
-  --pink: #7a4a63;
-  --pink-strong: #96587a;
-  --lavender: #5b4d85;
-  --mint: #3f6b5a;
-  --peach: #7a5a47;
-  --sky: #43607f;
+  --almohadilla: #f0a3bc;
+  --almohadilla-hover: #f5b8cb;
+  --huella: #f08aa6;
+  --foco: #b9a0f0;
+  --menta: #7fcfae;
 
-  --high: #7a4553;
-  --medium: #73643b;
-  --low: #3f6b5a;
+  --hoy-fondo: #45361a;
+  --hoy-texto: #f5cf85;
+  --tarde-fondo: #4a2430;
+  --tarde-texto: #ffb3c4;
 
-  --shadow: 0 4px 18px rgba(0, 0, 0, 0.35);
+  --gato: #9d90b5;
+  --gato-raya: #85799c;
+  --gato-rasgos: #2b2233;
+  --oreja: #d98ea6;
+  --bigote: #cfc5de;
+  --cuenco: #7a68b0;
+  --cuenco-borde: #6a589f;
+  --pienso: #d9a066;
+  --pienso-oscuro: #b97f45;
 }
 
-/* Detalles que usan colores fijos en styles.css */
+/* Los botones rosas llevan texto oscuro también de noche */
+:root[data-theme="dark"] button.principal,
+:root[data-theme="dark"] #toast-undo {
+  color: #2b2233;
+}
+
 :root[data-theme="dark"] input[type="text"]::placeholder {
   color: #958ea8;
 }
 
-:root[data-theme="dark"] input[type="text"]:focus,
-:root[data-theme="dark"] input[type="date"]:focus,
-:root[data-theme="dark"] select:focus {
-  border-color: var(--pink-strong);
-  box-shadow: 0 0 0 3px rgba(150, 88, 122, 0.45);
+/* El aviso se invierte: claro sobre la página oscura */
+:root[data-theme="dark"] #toast {
+  color: #2b2233;
+  background: #efe8f7;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
 }
 
-/* Degradados con pasteles más luminosos para que destaquen */
-:root[data-theme="dark"] header h1::after,
-:root[data-theme="dark"] #progress {
-  background: linear-gradient(90deg, #f4a9c6, #b9a6ee);
+/* Icono del botón de tema: sol de noche, luna de día */
+:root[data-theme="dark"] .icono-luna {
+  display: none;
 }
 
-:root[data-theme="dark"] .task-card:hover {
-  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.5);
-}
-
-:root[data-theme="dark"] #cancel-edit:hover,
-:root[data-theme="dark"] #filters button:hover,
-:root[data-theme="dark"] #filters button.active,
-:root[data-theme="dark"] #clear-completed:hover,
-:root[data-theme="dark"] .task-card button:hover {
-  color: var(--text);
-}
-
-/* ---------- Botón para cambiar de tema (sirve en claro y oscuro) ---------- */
-#theme-toggle {
-  position: fixed;
-  top: 1rem;
-  right: 1rem;
-  width: 2.6rem;
-  height: 2.6rem;
-  padding: 0;
-  display: grid;
-  place-items: center;
-  font-size: 1.1rem;
-  line-height: 1;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 50%;
-  box-shadow: var(--shadow);
-}
-
-#theme-toggle:hover {
-  background: var(--lavender);
+:root[data-theme="dark"] .icono-sol {
+  display: block;
 }

@@ -40,8 +40,8 @@ class Tema {
   aplicar(tema) {
     const oscuro = tema === "dark";
 
+    // El icono (luna o sol) lo cambia el CSS según data-theme
     this.raiz.setAttribute("data-theme", tema);
-    this.boton.textContent = oscuro ? "☀️" : "🌙";
     this.boton.setAttribute("aria-pressed", oscuro);
     this.boton.setAttribute(
       "aria-label",
@@ -378,56 +378,62 @@ class Tareas {
     }).format(new Date());
   }
 
-  // Actualiza el resumen y la barra de progreso
+  // Actualiza las cifras y el pienso del cuenco
   actualizarResumen() {
     const pendientes = document.getElementById("pending-tasks");
-    const progreso = document.getElementById("progress");
     const porcentaje = document.getElementById("progress-percentage");
-    const barra = document.getElementById("progress-bar");
+    const cuenco = document.getElementById("progress-bar");
 
     pendientes.textContent = this.pendientes();
 
     const valor = this.progreso();
 
-    progreso.style.width = `${valor}%`;
     porcentaje.textContent = `${valor}%`;
 
-    barra.setAttribute("aria-valuenow", valor);
+    // Con cualquier avance ya asoma un montoncito de pienso en el cuenco
+    const nivel = valor === 0 ? 0 : 0.35 + 0.65 * (valor / 100);
+
+    cuenco.style.setProperty("--lleno", nivel.toFixed(3));
+    cuenco.setAttribute("aria-valuenow", valor);
 
     this.actualizarMascota(valor);
 
     const botonBorrar = document.getElementById("clear-completed");
 
-    botonBorrar.disabled = !this.tareas.some((t) => t.completada);
+    // Sin tareas completadas el botón sobra: se oculta todo el pie
+    botonBorrar.closest(".pie-lista").hidden = !this.tareas.some(
+      (t) => t.completada,
+    );
   }
 
-  // La mascota cambia de cara y mensaje según el progreso
+  // El gato cambia de cara y de mensaje según el progreso
   actualizarMascota(valor) {
-    const cara = document.getElementById("mascot-face");
+    const escena = document.getElementById("progress-bar");
     const mensaje = document.getElementById("mascot-message");
 
     let estado;
 
     if (this.tareas.length === 0) {
-      estado = ["🐱", "¡Miau! Añade tu primera tarea."];
+      estado = ["vacio", "¡Miau! Añade una tarea y empezamos."];
     } else if (valor === 100) {
-      estado = ["😻", "¡Todo hecho! Eres increíble."];
+      estado = ["encantado", "¡Cuenco lleno! Todo hecho."];
     } else if (valor >= 50) {
-      estado = ["😸", "¡Ya casi lo tienes! Sigue así."];
+      estado = ["feliz", "¡Más de la mitad! Sigue así."];
     } else if (valor > 0) {
-      estado = ["😺", "¡Buen comienzo! Miau."];
+      estado = ["contento", "¡Buen comienzo! Ya huele a pienso."];
     } else {
-      estado = ["😿", "Tengo ganas de que empieces..."];
+      estado = ["triste", "Mi cuenco está vacío… ¿completamos una?"];
     }
+
+    escena.dataset.mood = estado[0];
 
     // Solo se actualiza si cambia, para que el lector de pantalla no lo repita
     if (mensaje.textContent !== estado[1]) {
-      cara.textContent = estado[0];
       mensaje.textContent = estado[1];
     }
   }
 
-  // Crea una etiqueta de prioridad o categoría
+  // Crea una etiqueta de categoría o fecha
   crearEtiqueta(texto, clase) {
     const etiqueta = document.createElement("span");
 
@@ -451,14 +457,49 @@ class Tareas {
     const hoy = Tareas.hoy();
 
     if (!tarea.completada && tarea.fecha < hoy) {
-      return [`⏰ Atrasada · ${texto}`, "due due-late"];
+      return [`Venció el ${texto}`, "due due-late"];
     }
 
     if (!tarea.completada && tarea.fecha === hoy) {
-      return ["📅 Vence hoy", "due due-today"];
+      return ["Vence hoy", "due due-today"];
     }
 
-    return [`📅 ${texto}`, "due"];
+    return [`Hasta el ${texto}`, "due"];
+  }
+
+  // Tres almohadillas: se rellenan 3, 2 o 1 según la prioridad
+  crearPrioridad(prioridad) {
+    const niveles = { alta: 3, media: 2, baja: 1 };
+    const marca = document.createElement("span");
+    const texto = document.createElement("span");
+
+    marca.className = `prioridad priority-${prioridad}`;
+    marca.title = `Prioridad ${prioridad}`;
+    texto.className = "sr-only";
+    texto.textContent = `Prioridad ${prioridad}`;
+    marca.append(texto);
+
+    for (let i = 0; i < 3; i++) {
+      const almohadilla = document.createElement("i");
+
+      almohadilla.setAttribute("aria-hidden", "true");
+      almohadilla.classList.toggle("llena", i < niveles[prioridad]);
+      marca.append(almohadilla);
+    }
+
+    return marca;
+  }
+
+  // Botón con icono para las acciones de la tarjeta
+  crearBotonIcono(trazado, etiqueta, titulo) {
+    const boton = document.createElement("button");
+
+    boton.type = "button";
+    boton.title = titulo;
+    boton.setAttribute("aria-label", etiqueta);
+    boton.innerHTML = `<svg class="icono" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="${trazado}" /></svg>`;
+
+    return boton;
   }
 
   // Crea la tarjeta de una tarea
@@ -494,19 +535,6 @@ class Tareas {
     const etiquetas = document.createElement("div");
     etiquetas.className = "task-tags";
 
-    const prioridades = {
-      alta: "🔥 Alta",
-      media: "🌷 Media",
-      baja: "🌱 Baja",
-    };
-
-    etiquetas.appendChild(
-      this.crearEtiqueta(
-        prioridades[tarea.prioridad],
-        `priority-${tarea.prioridad}`,
-      ),
-    );
-
     etiquetas.appendChild(this.crearEtiqueta(tarea.categoria, "category"));
 
     if (tarea.fecha) {
@@ -519,21 +547,22 @@ class Tareas {
     const acciones = document.createElement("div");
     acciones.className = "task-actions";
 
-    const botonEditar = document.createElement("button");
-    botonEditar.type = "button";
-    botonEditar.textContent = "✎";
-    botonEditar.title = "Editar tarea";
-    botonEditar.setAttribute("aria-label", `Editar "${tarea.titulo}"`);
+    const botonEditar = this.crearBotonIcono(
+      "M4 20h4L19 9l-4-4L4 16v4Z M13.5 6.5l4 4",
+      `Editar "${tarea.titulo}"`,
+      "Editar tarea",
+    );
 
     botonEditar.addEventListener("click", () => {
       this.iniciarEdicion(tarea);
     });
 
-    const botonEliminar = document.createElement("button");
-    botonEliminar.type = "button";
-    botonEliminar.textContent = "×";
-    botonEliminar.title = "Eliminar tarea";
-    botonEliminar.setAttribute("aria-label", `Eliminar "${tarea.titulo}"`);
+    const botonEliminar = this.crearBotonIcono(
+      "M4 7h16 M10 11v6 M14 11v6 M6 7l1 13h10l1-13 M9 7V4h6v3",
+      `Eliminar "${tarea.titulo}"`,
+      "Eliminar tarea",
+    );
+    botonEliminar.classList.add("borrar");
 
     botonEliminar.addEventListener("click", () => {
       const indice = this.indiceVisible(tarea.id);
@@ -543,7 +572,12 @@ class Tareas {
     });
 
     acciones.append(botonEditar, botonEliminar);
-    tarjeta.append(checkbox, contenido, acciones);
+    tarjeta.append(
+      checkbox,
+      contenido,
+      this.crearPrioridad(tarea.prioridad),
+      acciones,
+    );
 
     return tarjeta;
   }
@@ -599,6 +633,18 @@ class Tareas {
     document.getElementById("empty-title").textContent = textos[0];
     document.getElementById("empty-text").textContent = textos[1];
     document.getElementById("empty-hint").textContent = textos[2];
+
+    // Cuántas tareas hay en cada filtro
+    const completadas = this.tareas.length - this.pendientes();
+    const contadores = {
+      all: this.tareas.length,
+      pending: this.pendientes(),
+      completed: completadas,
+    };
+
+    document.querySelectorAll("[data-count]").forEach((contador) => {
+      contador.textContent = contadores[contador.dataset.count];
+    });
 
     // Actualiza el estilo del filtro activo
     document.querySelectorAll("#filters button").forEach((boton) => {

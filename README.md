@@ -27,16 +27,21 @@ en tu propio dispositivo.
 - HTML5
 - CSS3 (variables CSS, Flexbox, tema oscuro con `data-theme`)
 - JavaScript vanilla (clases ES6, `localStorage`)
-- Fuente [Nunito](https://fonts.google.com/specimen/Nunito) de Google Fonts
+- Fuentes [Grandstander](https://fonts.google.com/specimen/Grandstander) y [Nunito](https://fonts.google.com/specimen/Nunito) de Google Fonts
+- Ilustración del gato y su cuenco en SVG, sin imágenes externas
 - Tests con el ejecutor de Node (`node --test`) y jsdom
 - GitHub Actions: validación de HTML, enlaces, formato con Prettier, tests y auditoría con Lighthouse CI
 - GitHub Pages para la publicación
 
 ## Capturas
 
-<!-- Añade aquí las capturas, por ejemplo: ![Modo claro](docs/captura-claro.png) -->
+El gato y su cuenco resumen el día: cada tarea completada añade pienso.
 
-_Próximamente._
+![Task Meownager en modo claro, con el gato junto a su cuenco y la lista de tareas](docs/captura-escritorio-claro.png)
+
+![Task Meownager en modo oscuro](docs/captura-escritorio-oscuro.png)
+
+<img src="docs/captura-movil-claro.png" alt="Task Meownager en el móvil" width="300" />
 
 ## Uso en local
 
