@@ -261,8 +261,7 @@ button:focus-visible {
   gap: 0.75rem;
 }
 
-/* Tarjeta de tarea (ajusta los nombres de clase a los que genere tu JS) */
-.task,
+/* Tarjeta de tarea */
 .task-card {
   display: flex;
   align-items: center;
@@ -278,50 +277,39 @@ button:focus-visible {
     box-shadow var(--transition);
 }
 
-.task:hover,
 .task-card:hover {
   transform: translateY(-2px);
   box-shadow: 0 8px 22px rgba(180, 150, 190, 0.18);
 }
 
 /* Color del borde según prioridad */
-.task.alta,
-.task-card.alta,
-.priority-alta {
+.task-card.alta {
   border-left-color: var(--high);
 }
 
-.task.media,
-.task-card.media,
-.priority-media {
+.task-card.media {
   border-left-color: var(--medium);
 }
 
-.task.baja,
-.task-card.baja,
-.priority-baja {
+.task-card.baja {
   border-left-color: var(--low);
 }
 
-.task-title,
-.task h3,
-.task-card h3 {
+/* Título y etiquetas: ocupa el espacio libre y empuja los botones a la derecha */
+.task-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.task-title {
   font-size: 1rem;
   font-weight: 600;
   color: var(--text);
+  overflow-wrap: anywhere;
 }
 
-.task-info,
-.task-meta {
-  flex: 1;
-  font-size: 0.8rem;
-  color: var(--text-soft);
-}
-
-/* Etiquetas (categoría / prioridad) */
-.tag,
-.badge,
-.category {
+/* Etiquetas (prioridad / categoría) */
+.task-tag {
   display: inline-block;
   font-size: 0.72rem;
   font-weight: 600;
@@ -332,23 +320,35 @@ button:focus-visible {
   color: var(--text);
 }
 
+.task-tag.priority-alta {
+  background: var(--high);
+}
+
+.task-tag.priority-media {
+  background: var(--medium);
+}
+
+.task-tag.priority-baja {
+  background: var(--low);
+}
+
 /* Tarea completada */
-.task.completed,
 .task-card.completed {
   opacity: 0.6;
   border-left-color: var(--mint);
 }
 
-.task.completed .task-title,
-.task-card.completed .task-title,
-.task.completed h3,
-.task-card.completed h3 {
+.task-card.completed .task-title {
   text-decoration: line-through;
   color: var(--text-soft);
 }
 
 /* Botones pequeños dentro de la tarjeta */
-.task button,
+.task-actions {
+  display: flex;
+  gap: 0.4rem;
+}
+
 .task-card button {
   padding: 0.35rem 0.7rem;
   font-size: 0.8rem;
@@ -356,7 +356,6 @@ button:focus-visible {
   color: var(--text-soft);
 }
 
-.task button:hover,
 .task-card button:hover {
   background: var(--peach);
   color: var(--text);

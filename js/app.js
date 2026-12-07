@@ -221,6 +221,7 @@ class Tareas {
     crearTarjeta(tarea) {
         const tarjeta = document.createElement("article");
         tarjeta.className = "task-card";
+        tarjeta.classList.add(tarea.prioridad);
 
         if (tarea.completada) {
             tarjeta.classList.add("completed");
