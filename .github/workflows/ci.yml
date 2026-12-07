@@ -50,6 +50,24 @@ jobs:
 
       - name: Comprobar el formato
         run: npx --yes prettier@3 --check "**/*.{html,css,js,json,md}"
+  tests:
+    name: Tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar el repositorio
+        uses: actions/checkout@v4
+
+      - name: Preparar Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Ejecutar los tests
+        run: npm test
   calidad:
     name: Presupuesto de calidad
     runs-on: ubuntu-latest
