@@ -401,6 +401,38 @@ input[type="checkbox"] {
   font-size: 0.9rem;
 }
 
+/* ---------- Aviso para deshacer ---------- */
+#toast {
+  position: fixed;
+  left: 50%;
+  bottom: 1.25rem;
+  transform: translateX(-50%);
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  width: max-content;
+  max-width: calc(100% - 2rem);
+  padding: 0.6rem 0.6rem 0.6rem 1.1rem;
+  background: var(--lavender);
+  color: var(--text);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+#toast-message {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+#toast-undo {
+  flex-shrink: 0;
+  padding: 0.4rem 1rem;
+  border-radius: 999px;
+}
+
 /* ---------- Pie ---------- */
 footer {
   text-align: center;
