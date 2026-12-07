@@ -283,7 +283,7 @@ test("marca las tareas atrasadas y las que vencen hoy", (t) => {
   const fecha = (titulo) => app.tarjeta(titulo).querySelector(".due");
 
   assert.ok(fecha("Tarea 1").classList.contains("due-late"));
-  assert.match(fecha("Tarea 1").textContent, /Atrasada/);
+  assert.match(fecha("Tarea 1").textContent, /^Venció el /);
   assert.ok(fecha("Tarea 2").classList.contains("due-today"));
   assert.match(fecha("Tarea 2").textContent, /Vence hoy/);
   assert.equal(fecha("Tarea 3").className, "task-tag due");
@@ -316,6 +316,64 @@ test("actualiza pendientes y progreso", (t) => {
   assert.equal(app.$("#pending-tasks").textContent, "3");
   assert.equal(app.$("#progress-bar").getAttribute("aria-valuenow"), "25");
   assert.equal(app.$("#progress-percentage").textContent, "25%");
+  assert.equal(
+    app.$("#progress-bar").style.getPropertyValue("--lleno"),
+    "0.512",
+  );
+});
+
+test("el gato cambia de expresión según el progreso", (t) => {
+  const app = abrirApp(t);
+  const animo = () => app.$("#progress-bar").dataset.mood;
+
+  assert.equal(animo(), "vacio");
+
+  app.enviar("Una");
+  app.enviar("Otra");
+  assert.equal(animo(), "triste");
+
+  const casillas = () => app.$$('#task-list input[type="checkbox"]');
+
+  casillas()[0].click();
+  assert.equal(animo(), "feliz");
+
+  casillas()[1].click();
+  assert.equal(animo(), "encantado");
+  assert.equal(
+    app.$("#mascot-message").textContent,
+    "¡Cuenco lleno! Todo hecho.",
+  );
+});
+
+test("los filtros muestran cuántas tareas hay en cada uno", (t) => {
+  const app = abrirApp(
+    t,
+    conTareas([tarea(1, { completada: true }), tarea(2), tarea(3)]),
+  );
+  const contador = (filtro) =>
+    app.$('[data-count="' + filtro + '"]').textContent;
+
+  assert.equal(contador("all"), "3");
+  assert.equal(contador("pending"), "2");
+  assert.equal(contador("completed"), "1");
+});
+
+test("la prioridad se ve con almohadillas y se lee como texto", (t) => {
+  const app = abrirApp(
+    t,
+    conTareas([
+      tarea(1, { prioridad: "alta" }),
+      tarea(2, { prioridad: "baja" }),
+    ]),
+  );
+  const prioridad = (titulo) => app.tarjeta(titulo).querySelector(".prioridad");
+
+  assert.equal(prioridad("Tarea 1").querySelectorAll(".llena").length, 3);
+  assert.equal(prioridad("Tarea 2").querySelectorAll(".llena").length, 1);
+  assert.equal(
+    prioridad("Tarea 1").querySelector(".sr-only").textContent,
+    "Prioridad alta",
+  );
 });
 
 test("los filtros muestran el estado vacío con el texto adecuado", (t) => {
