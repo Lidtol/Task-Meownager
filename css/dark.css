@@ -22,7 +22,7 @@
   --sky: #43607f;
 
   --high: #7a4553;
-  --medium: #7a6a3f;
+  --medium: #73643b;
   --low: #3f6b5a;
 
   --shadow: 0 4px 18px rgba(0, 0, 0, 0.35);
@@ -30,7 +30,7 @@
 
 /* Detalles que usan colores fijos en styles.css */
 :root[data-theme="dark"] input[type="text"]::placeholder {
-  color: #7d7690;
+  color: #958ea8;
 }
 
 :root[data-theme="dark"] input[type="text"]:focus,
@@ -45,7 +45,6 @@
   background: linear-gradient(90deg, #f4a9c6, #b9a6ee);
 }
 
-:root[data-theme="dark"] .task:hover,
 :root[data-theme="dark"] .task-card:hover {
   box-shadow: 0 8px 22px rgba(0, 0, 0, 0.5);
 }
@@ -54,7 +53,6 @@
 :root[data-theme="dark"] #filters button:hover,
 :root[data-theme="dark"] #filters button.active,
 :root[data-theme="dark"] #clear-completed:hover,
-:root[data-theme="dark"] .task button:hover,
 :root[data-theme="dark"] .task-card button:hover {
   color: var(--text);
 }
