@@ -30,7 +30,7 @@
 
 /* Detalles que usan colores fijos en styles.css */
 :root[data-theme="dark"] input[type="text"]::placeholder {
-  color: #7d7690;
+  color: #958ea8;
 }
 
 :root[data-theme="dark"] input[type="text"]:focus,
