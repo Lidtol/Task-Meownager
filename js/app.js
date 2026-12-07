@@ -16,6 +16,15 @@ class Tema {
 
     this.aplicar(actual);
 
+    // Si no has elegido tema, sigue los cambios del sistema sin recargar
+    window
+      .matchMedia("(prefers-color-scheme: dark)")
+      .addEventListener("change", (evento) => {
+        if (this.leerGuardado() === null) {
+          this.aplicar(evento.matches ? "dark" : "light");
+        }
+      });
+
     this.boton.addEventListener("click", () => {
       const nuevo = this.esOscuro() ? "light" : "dark";
 
@@ -40,6 +49,16 @@ class Tema {
     );
   }
 
+  leerGuardado() {
+    try {
+      const tema = localStorage.getItem(this.clave);
+
+      return tema === "dark" || tema === "light" ? tema : null;
+    } catch (error) {
+      return null;
+    }
+  }
+
   guardar(tema) {
     try {
       localStorage.setItem(this.clave, tema);
@@ -60,6 +79,11 @@ class Tareas {
     this.idEditando = null;
     this.claveStorage = "task-meownager-tareas";
     this.claveAntigua = "cute-task-manager-tareas";
+
+    // Para deshacer el último borrado
+    this.ultimoBorrado = null;
+    this.temporizadorAviso = null;
+    this.duracionAviso = 6000;
   }
 
   // Copia las tareas guardadas con la clave antigua y la borra
@@ -90,15 +114,21 @@ class Tareas {
         const guardadas = JSON.parse(datos);
 
         if (Array.isArray(guardadas)) {
-          this.tareas = guardadas.filter(
-            (tarea) =>
-              tarea &&
-              Number.isSafeInteger(tarea.id) &&
-              typeof tarea.titulo === "string" &&
-              ["alta", "media", "baja"].includes(tarea.prioridad) &&
-              typeof tarea.categoria === "string" &&
-              typeof tarea.completada === "boolean",
-          );
+          this.tareas = guardadas
+            .filter(
+              (tarea) =>
+                tarea &&
+                Number.isSafeInteger(tarea.id) &&
+                typeof tarea.titulo === "string" &&
+                ["alta", "media", "baja"].includes(tarea.prioridad) &&
+                typeof tarea.categoria === "string" &&
+                typeof tarea.completada === "boolean",
+            )
+            // Las tareas guardadas antes de existir la fecha límite no la tienen
+            .map((tarea) => ({
+              ...tarea,
+              fecha: Tareas.esFechaValida(tarea.fecha) ? tarea.fecha : "",
+            }));
         }
       }
     } catch (error) {
@@ -118,8 +148,25 @@ class Tareas {
     }
   }
 
+  // Fecha vacía o con formato AAAA-MM-DD (el de <input type="date">)
+  static esFechaValida(fecha) {
+    return (
+      fecha === "" ||
+      (typeof fecha === "string" && /^\d{4}-\d{2}-\d{2}$/.test(fecha))
+    );
+  }
+
+  // Fecha de hoy en formato AAAA-MM-DD, según la hora local
+  static hoy() {
+    const ahora = new Date();
+    const mes = String(ahora.getMonth() + 1).padStart(2, "0");
+    const dia = String(ahora.getDate()).padStart(2, "0");
+
+    return `${ahora.getFullYear()}-${mes}-${dia}`;
+  }
+
   // Añade una tarea nueva
-  agregar(titulo, prioridad, categoria) {
+  agregar(titulo, prioridad, categoria, fecha = "") {
     titulo = titulo.trim();
 
     if (!titulo) return;
@@ -129,6 +176,7 @@ class Tareas {
       titulo,
       prioridad,
       categoria: categoria.trim() || "Otros",
+      fecha: Tareas.esFechaValida(fecha) ? fecha : "",
       completada: false,
     });
 
@@ -147,7 +195,7 @@ class Tareas {
   }
 
   // Edita una tarea existente
-  editar(id, titulo, prioridad, categoria) {
+  editar(id, titulo, prioridad, categoria, fecha = "") {
     const tarea = this.tareas.find((t) => t.id === id);
 
     if (!tarea || !titulo.trim()) return;
@@ -155,6 +203,7 @@ class Tareas {
     tarea.titulo = titulo.trim();
     tarea.prioridad = prioridad;
     tarea.categoria = categoria.trim() || "Otros";
+    tarea.fecha = Tareas.esFechaValida(fecha) ? fecha : "";
 
     this.actualizar();
   }
@@ -169,29 +218,132 @@ class Tareas {
     this.actualizar();
   }
 
-  // Elimina una tarea
-  eliminar(id) {
-    this.tareas = this.tareas.filter((t) => t.id !== id);
+  // Quita las tareas que cumplen la condición y recuerda su posición
+  quitar(condicion) {
+    const quitadas = [];
 
-    if (this.idEditando === id) {
+    this.tareas = this.tareas.filter((tarea, indice) => {
+      if (condicion(tarea)) {
+        quitadas.push({ tarea, indice });
+        return false;
+      }
+
+      return true;
+    });
+
+    if (quitadas.some(({ tarea }) => tarea.id === this.idEditando)) {
       this.cancelarEdicion();
     }
 
+    return quitadas;
+  }
+
+  // Elimina una tarea
+  eliminar(id) {
+    const quitadas = this.quitar((t) => t.id === id);
+
+    if (quitadas.length === 0) return;
+
     this.actualizar();
+    this.ofrecerDeshacer(
+      quitadas,
+      `Tarea "${quitadas[0].tarea.titulo}" eliminada`,
+    );
   }
 
   // Elimina todas las tareas completadas
   borrarCompletadas() {
-    this.tareas = this.tareas.filter((t) => !t.completada);
+    const quitadas = this.quitar((t) => t.completada);
+    const cantidad = quitadas.length;
 
-    if (
-      this.idEditando !== null &&
-      !this.tareas.some((t) => t.id === this.idEditando)
-    ) {
-      this.cancelarEdicion();
-    }
+    if (cantidad === 0) return;
 
     this.actualizar();
+    this.ofrecerDeshacer(
+      quitadas,
+      cantidad === 1
+        ? "1 tarea completada eliminada"
+        : `${cantidad} tareas completadas eliminadas`,
+    );
+  }
+
+  // Devuelve a su sitio las tareas del último borrado
+  deshacer() {
+    const quitadas = this.ultimoBorrado;
+
+    if (!quitadas) return;
+
+    // En orden ascendente, cada tarea vuelve a su posición original
+    quitadas.forEach(({ tarea, indice }) => {
+      if (!this.tareas.some((t) => t.id === tarea.id)) {
+        this.tareas.splice(Math.min(indice, this.tareas.length), 0, tarea);
+      }
+    });
+
+    this.ocultarAviso();
+    this.actualizar();
+    this.anunciar(
+      quitadas.length === 1 ? "Tarea recuperada" : "Tareas recuperadas",
+    );
+
+    // Devuelve el foco a la primera tarea recuperada, si está visible
+    const tarjeta = document.querySelector(
+      `#task-list .task-card[data-id="${quitadas[0].tarea.id}"]`,
+    );
+
+    if (tarjeta) {
+      tarjeta.querySelector('input[type="checkbox"]').focus();
+    } else {
+      document.getElementById("task-title").focus();
+    }
+  }
+
+  // Muestra el aviso con el botón "Deshacer"
+  ofrecerDeshacer(quitadas, mensaje) {
+    this.ultimoBorrado = quitadas;
+
+    document.getElementById("toast-message").textContent = mensaje;
+    document.getElementById("toast").hidden = false;
+
+    this.anunciar(`${mensaje}. Pulsa Control+Z para deshacer.`);
+    this.programarCierreAviso();
+  }
+
+  programarCierreAviso() {
+    clearTimeout(this.temporizadorAviso);
+    this.temporizadorAviso = setTimeout(
+      () => this.ocultarAviso(),
+      this.duracionAviso,
+    );
+  }
+
+  // Mientras el ratón o el foco estén en el aviso, no se cierra
+  pausarCierreAviso() {
+    clearTimeout(this.temporizadorAviso);
+  }
+
+  ocultarAviso() {
+    const aviso = document.getElementById("toast");
+
+    clearTimeout(this.temporizadorAviso);
+    this.ultimoBorrado = null;
+
+    if (aviso.contains(document.activeElement)) {
+      document.getElementById("task-title").focus();
+    }
+
+    aviso.hidden = true;
+  }
+
+  // Envía un mensaje a los lectores de pantalla
+  anunciar(texto) {
+    const region = document.getElementById("announcer");
+
+    // Se vacía antes para que el mismo mensaje se anuncie otra vez
+    region.textContent = "";
+    setTimeout(() => {
+      region.textContent = texto;
+    }, 50);
   }
 
   // Cuenta las tareas pendientes
@@ -268,8 +420,11 @@ class Tareas {
       estado = ["😿", "Tengo ganas de que empieces..."];
     }
 
-    cara.textContent = estado[0];
-    mensaje.textContent = estado[1];
+    // Solo se actualiza si cambia, para que el lector de pantalla no lo repita
+    if (mensaje.textContent !== estado[1]) {
+      cara.textContent = estado[0];
+      mensaje.textContent = estado[1];
+    }
   }
 
   // Crea una etiqueta de prioridad o categoría
@@ -282,11 +437,36 @@ class Tareas {
     return etiqueta;
   }
 
+  // Texto y clase de la etiqueta de fecha límite
+  datosFecha(tarea) {
+    const [anio, mes, dia] = tarea.fecha.split("-").map(Number);
+    const fecha = new Date(anio, mes - 1, dia);
+    const opciones = { day: "numeric", month: "short" };
+
+    if (anio !== new Date().getFullYear()) {
+      opciones.year = "numeric";
+    }
+
+    const texto = new Intl.DateTimeFormat("es-ES", opciones).format(fecha);
+    const hoy = Tareas.hoy();
+
+    if (!tarea.completada && tarea.fecha < hoy) {
+      return [`⏰ Atrasada · ${texto}`, "due due-late"];
+    }
+
+    if (!tarea.completada && tarea.fecha === hoy) {
+      return ["📅 Vence hoy", "due due-today"];
+    }
+
+    return [`📅 ${texto}`, "due"];
+  }
+
   // Crea la tarjeta de una tarea
   crearTarjeta(tarea) {
     const tarjeta = document.createElement("article");
     tarjeta.className = "task-card";
     tarjeta.classList.add(tarea.prioridad);
+    tarjeta.dataset.id = tarea.id;
 
     if (tarea.completada) {
       tarjeta.classList.add("completed");
@@ -329,6 +509,10 @@ class Tareas {
 
     etiquetas.appendChild(this.crearEtiqueta(tarea.categoria, "category"));
 
+    if (tarea.fecha) {
+      etiquetas.appendChild(this.crearEtiqueta(...this.datosFecha(tarea)));
+    }
+
     contenido.append(titulo, etiquetas);
 
     // Botones de edición y eliminación
@@ -352,9 +536,10 @@ class Tareas {
     botonEliminar.setAttribute("aria-label", `Eliminar "${tarea.titulo}"`);
 
     botonEliminar.addEventListener("click", () => {
-      if (confirm(`¿Eliminar "${tarea.titulo}"?`)) {
-        this.eliminar(tarea.id);
-      }
+      const indice = this.indiceVisible(tarea.id);
+
+      this.eliminar(tarea.id);
+      this.enfocarTrasBorrar(indice);
     });
 
     acciones.append(botonEditar, botonEliminar);
@@ -389,22 +574,31 @@ class Tareas {
     // Muestra el mensaje adecuado si la lista está vacía
     estadoVacio.hidden = filtradas.length > 0;
 
-    const tituloVacio = estadoVacio.querySelector("h3");
-    const textosVacios = estadoVacio.querySelectorAll("p");
+    let textos;
 
     if (this.tareas.length === 0) {
-      tituloVacio.textContent = "¡Tu lista está esperando! ♡";
-      textosVacios[textosVacios.length - 1].textContent =
-        "Añade una tarea para empezar tu día.";
-    } else if (this.filtroActual === "pending" && filtradas.length === 0) {
-      tituloVacio.textContent = "¡Todo terminado! ✨";
-      textosVacios[textosVacios.length - 1].textContent =
-        "No tienes tareas pendientes. ¡Buen trabajo!";
+      textos = [
+        "¡Tu lista está esperando! ♡",
+        "Aún no tienes tareas.",
+        "Añade una tarea para empezar tu día.",
+      ];
+    } else if (this.filtroActual === "pending") {
+      textos = [
+        "¡Todo terminado! ✨",
+        "No tienes tareas pendientes.",
+        "¡Buen trabajo!",
+      ];
     } else {
-      tituloVacio.textContent = "Aquí todavía no hay tareas ♡";
-      textosVacios[textosVacios.length - 1].textContent =
-        "Las tareas aparecerán aquí cuando correspondan a este filtro.";
+      textos = [
+        "Aquí todavía no hay tareas ♡",
+        "Aún no has completado ninguna tarea.",
+        "Marca una tarea como hecha para verla aquí.",
+      ];
     }
+
+    document.getElementById("empty-title").textContent = textos[0];
+    document.getElementById("empty-text").textContent = textos[1];
+    document.getElementById("empty-hint").textContent = textos[2];
 
     // Actualiza el estilo del filtro activo
     document.querySelectorAll("#filters button").forEach((boton) => {
@@ -417,6 +611,25 @@ class Tareas {
     this.actualizarResumen();
   }
 
+  // Posición de una tarea entre las tarjetas visibles
+  indiceVisible(id) {
+    const tarjetas = [...document.querySelectorAll("#task-list .task-card")];
+
+    return tarjetas.findIndex((tarjeta) => tarjeta.dataset.id === String(id));
+  }
+
+  // Tras borrar, lleva el foco a la tarjeta que ocupa su lugar (o a la anterior)
+  enfocarTrasBorrar(indice) {
+    const tarjetas = document.querySelectorAll("#task-list .task-card");
+    const destino = tarjetas[Math.min(indice, tarjetas.length - 1)];
+
+    if (destino) {
+      destino.querySelector('input[type="checkbox"]').focus();
+    } else {
+      document.getElementById("task-title").focus();
+    }
+  }
+
   // Prepara el formulario para editar una tarea
   iniciarEdicion(tarea) {
     this.idEditando = tarea.id;
@@ -424,6 +637,7 @@ class Tareas {
     document.getElementById("task-title").value = tarea.titulo;
     document.getElementById("task-priority").value = tarea.prioridad;
     document.getElementById("task-category").value = tarea.categoria;
+    document.getElementById("task-due").value = tarea.fecha;
 
     const titulo = document.getElementById("form-title");
     const botonGuardar = document.querySelector(
@@ -475,6 +689,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const campoTitulo = document.getElementById("task-title");
   const campoPrioridad = document.getElementById("task-priority");
   const campoCategoria = document.getElementById("task-category");
+  const campoFecha = document.getElementById("task-due");
 
   // Añadir una tarea o guardar una edición
   formulario.addEventListener("submit", (evento) => {
@@ -493,13 +708,21 @@ document.addEventListener("DOMContentLoaded", () => {
         titulo,
         campoPrioridad.value,
         campoCategoria.value,
+        campoFecha.value,
       );
 
       tareas.cancelarEdicion();
+      tareas.anunciar("Cambios guardados");
     } else {
-      tareas.agregar(titulo, campoPrioridad.value, campoCategoria.value);
+      tareas.agregar(
+        titulo,
+        campoPrioridad.value,
+        campoCategoria.value,
+        campoFecha.value,
+      );
 
       formulario.reset();
+      tareas.anunciar("Tarea añadida");
     }
 
     campoTitulo.focus();
@@ -515,12 +738,49 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // Borrar las tareas completadas
   document.getElementById("clear-completed").addEventListener("click", () => {
-    const cantidad = tareas.tareas.filter((t) => t.completada).length;
+    tareas.borrarCompletadas();
 
-    if (cantidad === 0) return;
+    // El botón queda desactivado: el foco pasa a "Deshacer"
+    if (tareas.ultimoBorrado) {
+      document.getElementById("toast-undo").focus();
+    }
+  });
 
-    if (confirm(`¿Borrar las ${cantidad} tareas completadas?`)) {
-      tareas.borrarCompletadas();
+  // Aviso para deshacer
+  const aviso = document.getElementById("toast");
+
+  document.getElementById("toast-undo").addEventListener("click", () => {
+    tareas.deshacer();
+  });
+
+  aviso.addEventListener("mouseenter", () => tareas.pausarCierreAviso());
+  aviso.addEventListener("focusin", () => tareas.pausarCierreAviso());
+  aviso.addEventListener("mouseleave", () => {
+    if (!aviso.contains(document.activeElement)) {
+      tareas.programarCierreAviso();
+    }
+  });
+  aviso.addEventListener("focusout", (evento) => {
+    if (!aviso.hidden && !aviso.contains(evento.relatedTarget)) {
+      tareas.programarCierreAviso();
+    }
+  });
+
+  // Control+Z (o Cmd+Z) deshace el último borrado fuera de los campos de texto
+  document.addEventListener("keydown", (evento) => {
+    // En los campos de texto, Control+Z sigue deshaciendo lo que escribes
+    const enCampo = evento.target.matches(
+      'input[type="text"], input[type="date"], select, textarea',
+    );
+
+    if (
+      (evento.ctrlKey || evento.metaKey) &&
+      evento.key.toLowerCase() === "z" &&
+      !enCampo &&
+      tareas.ultimoBorrado
+    ) {
+      evento.preventDefault();
+      tareas.deshacer();
     }
   });
 

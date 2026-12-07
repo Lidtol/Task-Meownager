@@ -1,0 +1,11 @@
+{
+  "name": "task-meownager",
+  "private": true,
+  "description": "Gestor de tareas con estética pastel",
+  "scripts": {
+    "test": "node --test \"tests/*.test.js\""
+  },
+  "devDependencies": {
+    "jsdom": "^31.0.1"
+  }
+}

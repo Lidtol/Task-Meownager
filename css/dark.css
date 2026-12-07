@@ -34,6 +34,7 @@
 }
 
 :root[data-theme="dark"] input[type="text"]:focus,
+:root[data-theme="dark"] input[type="date"]:focus,
 :root[data-theme="dark"] select:focus {
   border-color: var(--pink-strong);
   box-shadow: 0 0 0 3px rgba(150, 88, 122, 0.45);

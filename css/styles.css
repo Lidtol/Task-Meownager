@@ -146,6 +146,7 @@ h2 {
 }
 
 input[type="text"],
+input[type="date"],
 select {
   font: inherit;
   font-size: 0.92rem;
@@ -164,6 +165,7 @@ input[type="text"]::placeholder {
 }
 
 input[type="text"]:focus,
+input[type="date"]:focus,
 select:focus {
   outline: none;
   border-color: var(--pink-strong);
@@ -179,6 +181,19 @@ select:focus {
 }
 
 select {
+  cursor: pointer;
+}
+
+/* Fecha límite (opcional) con su etiqueta visible */
+.due-field {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.85rem;
+  color: var(--text-soft);
+}
+
+input[type="date"] {
   cursor: pointer;
 }
 
@@ -345,9 +360,23 @@ button:focus-visible {
   background: var(--low);
 }
 
+/* Fecha límite: el texto cambia además del color */
+.task-tag.due {
+  background: var(--lavender);
+}
+
+.task-tag.due-today {
+  background: var(--medium);
+}
+
+.task-tag.due-late {
+  background: var(--high);
+}
+
 /* Tarea completada */
+/* Sin opacidad: así el texto mantiene un contraste suficiente */
 .task-card.completed {
-  opacity: 0.6;
+  background: var(--bg);
   border-left-color: var(--mint);
 }
 
@@ -398,6 +427,38 @@ input[type="checkbox"] {
 
 #empty-state p {
   font-size: 0.9rem;
+}
+
+/* ---------- Aviso para deshacer ---------- */
+#toast {
+  position: fixed;
+  left: 50%;
+  bottom: 1.25rem;
+  transform: translateX(-50%);
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  width: max-content;
+  max-width: calc(100% - 2rem);
+  padding: 0.6rem 0.6rem 0.6rem 1.1rem;
+  background: var(--lavender);
+  color: var(--text);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+#toast-message {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+#toast-undo {
+  flex-shrink: 0;
+  padding: 0.4rem 1rem;
+  border-radius: 999px;
 }
 
 /* ---------- Pie ---------- */
