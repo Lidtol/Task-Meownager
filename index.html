@@ -13,7 +13,12 @@
     <script src="js/app.js" defer></script>
   </head>
   <body>
-    <button type="button" id="theme-toggle" aria-label="Cambiar tema">
+    <button
+      type="button"
+      id="theme-toggle"
+      aria-pressed="false"
+      aria-label="Activar modo oscuro"
+    >
       🌙
     </button>
     <header>
@@ -35,7 +40,16 @@
           <span id="pending-tasks">0</span>
         </p>
 
-        <div id="progress-bar">
+        <!-- Barra propia con degradado; el rol ARIA da la semántica de <progress> -->
+        <!-- [html-validate-disable-next prefer-native-element] -->
+        <div
+          id="progress-bar"
+          role="progressbar"
+          aria-label="Progreso de las tareas"
+          aria-valuemin="0"
+          aria-valuemax="100"
+          aria-valuenow="0"
+        >
           <div id="progress"></div>
         </div>
 
@@ -49,6 +63,7 @@
         <h2 id="form-title">Añadir tarea ✧</h2>
 
         <form id="add-task-form">
+          <label for="task-title" class="sr-only">Título de la tarea</label>
           <input
             type="text"
             id="task-title"
@@ -56,12 +71,14 @@
             required
           />
 
+          <label for="task-priority" class="sr-only">Prioridad</label>
           <select id="task-priority">
             <option value="alta">Alta</option>
             <option value="media">Media</option>
             <option value="baja">Baja</option>
           </select>
 
+          <label for="task-category" class="sr-only">Categoría</label>
           <input type="text" id="task-category" placeholder="Categoría" />
 
           <button type="submit">Añadir</button>
@@ -86,7 +103,7 @@
         <button type="button" id="clear-completed">Borrar completadas</button>
       </footer>
 
-      <div id="empty-state" style="display: none">
+      <div id="empty-state" hidden>
         <h3>No hay tareas</h3>
         <p>Aún no tienes tareas para mostrar.</p>
         <p>Añade una tarea para empezar.</p>

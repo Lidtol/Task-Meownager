@@ -7,7 +7,7 @@
   --bg: #fdf9fb;
   --surface: #ffffff;
   --text: #4a4553;
-  --text-soft: #8d8697;
+  --text-soft: #69627a;
   --border: #f0e6ee;
 
   --pink: #f8c8dc;
@@ -160,7 +160,7 @@ select {
 }
 
 input[type="text"]::placeholder {
-  color: #b9b2c2;
+  color: #756e80;
 }
 
 input[type="text"]:focus,
@@ -224,6 +224,19 @@ button:focus-visible {
 
 [hidden] {
   display: none !important;
+}
+
+/* Oculto a la vista pero disponible para lectores de pantalla */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
 }
 
 /* ---------- Filtros ---------- */

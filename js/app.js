@@ -165,9 +165,6 @@ class Tareas {
     progreso.style.width = `${valor}%`;
     porcentaje.textContent = `${valor}%`;
 
-    barra.setAttribute("role", "progressbar");
-    barra.setAttribute("aria-valuemin", "0");
-    barra.setAttribute("aria-valuemax", "100");
     barra.setAttribute("aria-valuenow", valor);
 
     this.actualizarMascota(valor);
@@ -225,7 +222,7 @@ class Tareas {
 
     checkbox.type = "checkbox";
     checkbox.checked = tarea.completada;
-    checkbox.setAttribute("aria-label", "Completar tarea");
+    checkbox.setAttribute("aria-label", `Completar "${tarea.titulo}"`);
 
     checkbox.addEventListener("change", () => {
       this.cambiarEstado(tarea.id);
@@ -267,7 +264,7 @@ class Tareas {
     botonEditar.type = "button";
     botonEditar.textContent = "✎";
     botonEditar.title = "Editar tarea";
-    botonEditar.setAttribute("aria-label", "Editar tarea");
+    botonEditar.setAttribute("aria-label", `Editar "${tarea.titulo}"`);
 
     botonEditar.addEventListener("click", () => {
       this.iniciarEdicion(tarea);
@@ -277,7 +274,7 @@ class Tareas {
     botonEliminar.type = "button";
     botonEliminar.textContent = "×";
     botonEliminar.title = "Eliminar tarea";
-    botonEliminar.setAttribute("aria-label", "Eliminar tarea");
+    botonEliminar.setAttribute("aria-label", `Eliminar "${tarea.titulo}"`);
 
     botonEliminar.addEventListener("click", () => {
       if (confirm(`¿Eliminar "${tarea.titulo}"?`)) {
@@ -315,7 +312,7 @@ class Tareas {
     });
 
     // Muestra el mensaje adecuado si la lista está vacía
-    estadoVacio.style.display = filtradas.length === 0 ? "block" : "none";
+    estadoVacio.hidden = filtradas.length > 0;
 
     const tituloVacio = estadoVacio.querySelector("h3");
     const textosVacios = estadoVacio.querySelectorAll("p");
@@ -466,7 +463,13 @@ document.addEventListener("DOMContentLoaded", () => {
 
   function applyTheme(theme) {
     root.setAttribute("data-theme", theme);
-    toggle.textContent = theme === "dark" ? "☀️" : "🌙";
+    const oscuro = theme === "dark";
+    toggle.textContent = oscuro ? "☀️" : "🌙";
+    toggle.setAttribute("aria-pressed", oscuro);
+    toggle.setAttribute(
+      "aria-label",
+      oscuro ? "Activar modo claro" : "Activar modo oscuro",
+    );
     localStorage.setItem("theme", theme);
   }
 
