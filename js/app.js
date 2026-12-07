@@ -1,13 +1,88 @@
+// ==========================================
+// TEMA CLARO / OSCURO
+// ==========================================
+
+class Tema {
+  constructor(boton) {
+    this.boton = boton;
+    this.raiz = document.documentElement;
+    this.clave = "theme";
+  }
+
+  // El script del <head> ya ha puesto data-theme; aquí se sincroniza el botón
+  init() {
+    const actual =
+      this.raiz.getAttribute("data-theme") === "dark" ? "dark" : "light";
+
+    this.aplicar(actual);
+
+    this.boton.addEventListener("click", () => {
+      const nuevo = this.esOscuro() ? "light" : "dark";
+
+      this.aplicar(nuevo);
+      this.guardar(nuevo);
+    });
+  }
+
+  esOscuro() {
+    return this.raiz.getAttribute("data-theme") === "dark";
+  }
+
+  aplicar(tema) {
+    const oscuro = tema === "dark";
+
+    this.raiz.setAttribute("data-theme", tema);
+    this.boton.textContent = oscuro ? "☀️" : "🌙";
+    this.boton.setAttribute("aria-pressed", oscuro);
+    this.boton.setAttribute(
+      "aria-label",
+      oscuro ? "Activar modo claro" : "Activar modo oscuro",
+    );
+  }
+
+  guardar(tema) {
+    try {
+      localStorage.setItem(this.clave, tema);
+    } catch (error) {
+      console.error("Error al guardar el tema:", error);
+    }
+  }
+}
+
+// ==========================================
+// TAREAS
+// ==========================================
+
 class Tareas {
   constructor() {
     this.tareas = [];
     this.filtroActual = "all";
     this.idEditando = null;
-    this.claveStorage = "cute-task-manager-tareas";
+    this.claveStorage = "task-meownager-tareas";
+    this.claveAntigua = "cute-task-manager-tareas";
+  }
+
+  // Copia las tareas guardadas con la clave antigua y la borra
+  migrarClaveAntigua() {
+    try {
+      const antiguas = localStorage.getItem(this.claveAntigua);
+
+      if (antiguas === null) return;
+
+      if (localStorage.getItem(this.claveStorage) === null) {
+        localStorage.setItem(this.claveStorage, antiguas);
+      }
+
+      localStorage.removeItem(this.claveAntigua);
+    } catch (error) {
+      console.error("Error al migrar las tareas:", error);
+    }
   }
 
   // Carga las tareas guardadas en el navegador
   init() {
+    this.migrarClaveAntigua();
+
     try {
       const datos = localStorage.getItem(this.claveStorage);
 
@@ -458,27 +533,6 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
-  const root = document.documentElement;
-  const toggle = document.getElementById("theme-toggle");
-
-  function applyTheme(theme) {
-    root.setAttribute("data-theme", theme);
-    const oscuro = theme === "dark";
-    toggle.textContent = oscuro ? "☀️" : "🌙";
-    toggle.setAttribute("aria-pressed", oscuro);
-    toggle.setAttribute(
-      "aria-label",
-      oscuro ? "Activar modo claro" : "Activar modo oscuro",
-    );
-    localStorage.setItem("theme", theme);
-  }
-
-  // Tema guardado, o el del sistema si es la primera visita
-  const saved = localStorage.getItem("theme");
-  const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
-  applyTheme(saved || (prefersDark ? "dark" : "light"));
-
-  toggle.addEventListener("click", () => {
-    applyTheme(root.getAttribute("data-theme") === "dark" ? "light" : "dark");
-  });
+  // Tema claro / oscuro
+  new Tema(document.getElementById("theme-toggle")).init();
 });

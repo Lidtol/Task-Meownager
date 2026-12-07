@@ -6,6 +6,31 @@
 
     <title>Task Meownager</title>
 
+    <!-- Aplica el tema antes de pintar la página para evitar el parpadeo -->
+    <script>
+      (function () {
+        var tema = null;
+        try {
+          tema = localStorage.getItem("theme");
+        } catch (error) {
+          tema = null;
+        }
+        if (tema !== "dark" && tema !== "light") {
+          tema = window.matchMedia("(prefers-color-scheme: dark)").matches
+            ? "dark"
+            : "light";
+        }
+        document.documentElement.setAttribute("data-theme", tema);
+      })();
+    </script>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700&display=swap"
+    />
+
     <link rel="stylesheet" href="css/styles.css" />
     <link rel="stylesheet" href="css/dark.css" />
     <link rel="icon" type="image/x-icon" href="favicon.ico" />
