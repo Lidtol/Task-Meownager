@@ -5,6 +5,22 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
     <title>Task Meownager</title>
+    <meta
+      name="description"
+      content="Gestor de tareas con estética pastel y una mascota gatuna que te anima según avanzas."
+    />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="es_ES" />
+    <meta property="og:title" content="Task Meownager" />
+    <meta
+      property="og:description"
+      content="Gestor de tareas con estética pastel y una mascota gatuna que te anima según avanzas."
+    />
+    <meta
+      property="og:url"
+      content="https://lidtol.github.io/Task-Meownager/"
+    />
 
     <!-- Aplica el tema antes de pintar la página para evitar el parpadeo -->
     <script>
@@ -129,9 +145,9 @@
       </footer>
 
       <div id="empty-state" hidden>
-        <h3>No hay tareas</h3>
-        <p>Aún no tienes tareas para mostrar.</p>
-        <p>Añade una tarea para empezar.</p>
+        <h3 id="empty-title">No hay tareas</h3>
+        <p id="empty-text">Aún no tienes tareas.</p>
+        <p id="empty-hint">Añade una tarea para empezar.</p>
       </div>
     </main>
   </body>

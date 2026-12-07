@@ -346,8 +346,9 @@ button:focus-visible {
 }
 
 /* Tarea completada */
+/* Sin opacidad: así el texto mantiene un contraste suficiente */
 .task-card.completed {
-  opacity: 0.6;
+  background: var(--bg);
   border-left-color: var(--mint);
 }
 

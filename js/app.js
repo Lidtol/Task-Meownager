@@ -16,6 +16,15 @@ class Tema {
 
     this.aplicar(actual);
 
+    // Si no has elegido tema, sigue los cambios del sistema sin recargar
+    window
+      .matchMedia("(prefers-color-scheme: dark)")
+      .addEventListener("change", (evento) => {
+        if (this.leerGuardado() === null) {
+          this.aplicar(evento.matches ? "dark" : "light");
+        }
+      });
+
     this.boton.addEventListener("click", () => {
       const nuevo = this.esOscuro() ? "light" : "dark";
 
@@ -38,6 +47,16 @@ class Tema {
       "aria-label",
       oscuro ? "Activar modo claro" : "Activar modo oscuro",
     );
+  }
+
+  leerGuardado() {
+    try {
+      const tema = localStorage.getItem(this.clave);
+
+      return tema === "dark" || tema === "light" ? tema : null;
+    } catch (error) {
+      return null;
+    }
   }
 
   guardar(tema) {
@@ -268,8 +287,11 @@ class Tareas {
       estado = ["😿", "Tengo ganas de que empieces..."];
     }
 
-    cara.textContent = estado[0];
-    mensaje.textContent = estado[1];
+    // Solo se actualiza si cambia, para que el lector de pantalla no lo repita
+    if (mensaje.textContent !== estado[1]) {
+      cara.textContent = estado[0];
+      mensaje.textContent = estado[1];
+    }
   }
 
   // Crea una etiqueta de prioridad o categoría
@@ -287,6 +309,7 @@ class Tareas {
     const tarjeta = document.createElement("article");
     tarjeta.className = "task-card";
     tarjeta.classList.add(tarea.prioridad);
+    tarjeta.dataset.id = tarea.id;
 
     if (tarea.completada) {
       tarjeta.classList.add("completed");
@@ -353,7 +376,10 @@ class Tareas {
 
     botonEliminar.addEventListener("click", () => {
       if (confirm(`¿Eliminar "${tarea.titulo}"?`)) {
+        const indice = this.indiceVisible(tarea.id);
+
         this.eliminar(tarea.id);
+        this.enfocarTrasBorrar(indice);
       }
     });
 
@@ -389,22 +415,31 @@ class Tareas {
     // Muestra el mensaje adecuado si la lista está vacía
     estadoVacio.hidden = filtradas.length > 0;
 
-    const tituloVacio = estadoVacio.querySelector("h3");
-    const textosVacios = estadoVacio.querySelectorAll("p");
+    let textos;
 
     if (this.tareas.length === 0) {
-      tituloVacio.textContent = "¡Tu lista está esperando! ♡";
-      textosVacios[textosVacios.length - 1].textContent =
-        "Añade una tarea para empezar tu día.";
-    } else if (this.filtroActual === "pending" && filtradas.length === 0) {
-      tituloVacio.textContent = "¡Todo terminado! ✨";
-      textosVacios[textosVacios.length - 1].textContent =
-        "No tienes tareas pendientes. ¡Buen trabajo!";
+      textos = [
+        "¡Tu lista está esperando! ♡",
+        "Aún no tienes tareas.",
+        "Añade una tarea para empezar tu día.",
+      ];
+    } else if (this.filtroActual === "pending") {
+      textos = [
+        "¡Todo terminado! ✨",
+        "No tienes tareas pendientes.",
+        "¡Buen trabajo!",
+      ];
     } else {
-      tituloVacio.textContent = "Aquí todavía no hay tareas ♡";
-      textosVacios[textosVacios.length - 1].textContent =
-        "Las tareas aparecerán aquí cuando correspondan a este filtro.";
+      textos = [
+        "Aquí todavía no hay tareas ♡",
+        "Aún no has completado ninguna tarea.",
+        "Marca una tarea como hecha para verla aquí.",
+      ];
     }
+
+    document.getElementById("empty-title").textContent = textos[0];
+    document.getElementById("empty-text").textContent = textos[1];
+    document.getElementById("empty-hint").textContent = textos[2];
 
     // Actualiza el estilo del filtro activo
     document.querySelectorAll("#filters button").forEach((boton) => {
@@ -415,6 +450,25 @@ class Tareas {
     });
 
     this.actualizarResumen();
+  }
+
+  // Posición de una tarea entre las tarjetas visibles
+  indiceVisible(id) {
+    const tarjetas = [...document.querySelectorAll("#task-list .task-card")];
+
+    return tarjetas.findIndex((tarjeta) => tarjeta.dataset.id === String(id));
+  }
+
+  // Tras borrar, lleva el foco a la tarjeta que ocupa su lugar (o a la anterior)
+  enfocarTrasBorrar(indice) {
+    const tarjetas = document.querySelectorAll("#task-list .task-card");
+    const destino = tarjetas[Math.min(indice, tarjetas.length - 1)];
+
+    if (destino) {
+      destino.querySelector('input[type="checkbox"]').focus();
+    } else {
+      document.getElementById("task-title").focus();
+    }
   }
 
   // Prepara el formulario para editar una tarea
