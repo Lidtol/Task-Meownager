@@ -114,15 +114,21 @@ class Tareas {
         const guardadas = JSON.parse(datos);
 
         if (Array.isArray(guardadas)) {
-          this.tareas = guardadas.filter(
-            (tarea) =>
-              tarea &&
-              Number.isSafeInteger(tarea.id) &&
-              typeof tarea.titulo === "string" &&
-              ["alta", "media", "baja"].includes(tarea.prioridad) &&
-              typeof tarea.categoria === "string" &&
-              typeof tarea.completada === "boolean",
-          );
+          this.tareas = guardadas
+            .filter(
+              (tarea) =>
+                tarea &&
+                Number.isSafeInteger(tarea.id) &&
+                typeof tarea.titulo === "string" &&
+                ["alta", "media", "baja"].includes(tarea.prioridad) &&
+                typeof tarea.categoria === "string" &&
+                typeof tarea.completada === "boolean",
+            )
+            // Las tareas guardadas antes de existir la fecha límite no la tienen
+            .map((tarea) => ({
+              ...tarea,
+              fecha: Tareas.esFechaValida(tarea.fecha) ? tarea.fecha : "",
+            }));
         }
       }
     } catch (error) {
@@ -142,8 +148,25 @@ class Tareas {
     }
   }
 
+  // Fecha vacía o con formato AAAA-MM-DD (el de <input type="date">)
+  static esFechaValida(fecha) {
+    return (
+      fecha === "" ||
+      (typeof fecha === "string" && /^\d{4}-\d{2}-\d{2}$/.test(fecha))
+    );
+  }
+
+  // Fecha de hoy en formato AAAA-MM-DD, según la hora local
+  static hoy() {
+    const ahora = new Date();
+    const mes = String(ahora.getMonth() + 1).padStart(2, "0");
+    const dia = String(ahora.getDate()).padStart(2, "0");
+
+    return `${ahora.getFullYear()}-${mes}-${dia}`;
+  }
+
   // Añade una tarea nueva
-  agregar(titulo, prioridad, categoria) {
+  agregar(titulo, prioridad, categoria, fecha = "") {
     titulo = titulo.trim();
 
     if (!titulo) return;
@@ -153,6 +176,7 @@ class Tareas {
       titulo,
       prioridad,
       categoria: categoria.trim() || "Otros",
+      fecha: Tareas.esFechaValida(fecha) ? fecha : "",
       completada: false,
     });
 
@@ -171,7 +195,7 @@ class Tareas {
   }
 
   // Edita una tarea existente
-  editar(id, titulo, prioridad, categoria) {
+  editar(id, titulo, prioridad, categoria, fecha = "") {
     const tarea = this.tareas.find((t) => t.id === id);
 
     if (!tarea || !titulo.trim()) return;
@@ -179,6 +203,7 @@ class Tareas {
     tarea.titulo = titulo.trim();
     tarea.prioridad = prioridad;
     tarea.categoria = categoria.trim() || "Otros";
+    tarea.fecha = Tareas.esFechaValida(fecha) ? fecha : "";
 
     this.actualizar();
   }
@@ -412,6 +437,30 @@ class Tareas {
     return etiqueta;
   }
 
+  // Texto y clase de la etiqueta de fecha límite
+  datosFecha(tarea) {
+    const [anio, mes, dia] = tarea.fecha.split("-").map(Number);
+    const fecha = new Date(anio, mes - 1, dia);
+    const opciones = { day: "numeric", month: "short" };
+
+    if (anio !== new Date().getFullYear()) {
+      opciones.year = "numeric";
+    }
+
+    const texto = new Intl.DateTimeFormat("es-ES", opciones).format(fecha);
+    const hoy = Tareas.hoy();
+
+    if (!tarea.completada && tarea.fecha < hoy) {
+      return [`⏰ Atrasada · ${texto}`, "due due-late"];
+    }
+
+    if (!tarea.completada && tarea.fecha === hoy) {
+      return ["📅 Vence hoy", "due due-today"];
+    }
+
+    return [`📅 ${texto}`, "due"];
+  }
+
   // Crea la tarjeta de una tarea
   crearTarjeta(tarea) {
     const tarjeta = document.createElement("article");
@@ -459,6 +508,10 @@ class Tareas {
     );
 
     etiquetas.appendChild(this.crearEtiqueta(tarea.categoria, "category"));
+
+    if (tarea.fecha) {
+      etiquetas.appendChild(this.crearEtiqueta(...this.datosFecha(tarea)));
+    }
 
     contenido.append(titulo, etiquetas);
 
@@ -584,6 +637,7 @@ class Tareas {
     document.getElementById("task-title").value = tarea.titulo;
     document.getElementById("task-priority").value = tarea.prioridad;
     document.getElementById("task-category").value = tarea.categoria;
+    document.getElementById("task-due").value = tarea.fecha;
 
     const titulo = document.getElementById("form-title");
     const botonGuardar = document.querySelector(
@@ -635,6 +689,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const campoTitulo = document.getElementById("task-title");
   const campoPrioridad = document.getElementById("task-priority");
   const campoCategoria = document.getElementById("task-category");
+  const campoFecha = document.getElementById("task-due");
 
   // Añadir una tarea o guardar una edición
   formulario.addEventListener("submit", (evento) => {
@@ -653,12 +708,18 @@ document.addEventListener("DOMContentLoaded", () => {
         titulo,
         campoPrioridad.value,
         campoCategoria.value,
+        campoFecha.value,
       );
 
       tareas.cancelarEdicion();
       tareas.anunciar("Cambios guardados");
     } else {
-      tareas.agregar(titulo, campoPrioridad.value, campoCategoria.value);
+      tareas.agregar(
+        titulo,
+        campoPrioridad.value,
+        campoCategoria.value,
+        campoFecha.value,
+      );
 
       formulario.reset();
       tareas.anunciar("Tarea añadida");
